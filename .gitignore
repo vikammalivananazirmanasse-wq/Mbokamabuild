@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.apk
+*.aab
+serveur-cloud/.venv/
+serveur-cloud/__pycache__/
+.env
