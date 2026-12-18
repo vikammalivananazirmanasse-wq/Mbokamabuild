@@ -34,8 +34,29 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK path
+        shell: bash
+        run: |
+          # Les runners ubuntu-24.04 fournissent déjà un SDK Android complet.
+          # On évite android-actions/setup-android@v3 : il tente d'installer
+          # le paquet historique "tools", retiré du dépôt Google, ce qui fait
+          # échouer l'étape avant toute compilation.
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "SDK Android introuvable sous $SDK_ROOT" >&2
+            exit 1
+          fi
+          CMDLINE_BIN=$(find "$SDK_ROOT/cmdline-tools" -maxdepth 2 -type d -name bin 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$CMDLINE_BIN" ]; then
+            echo "Aucun cmdline-tools/*/bin trouvé sous $SDK_ROOT/cmdline-tools" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$CMDLINE_BIN" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "SDK détecté dans $SDK_ROOT, sdkmanager dans $CMDLINE_BIN"
 
       - name: Accept Android SDK licenses
         shell: bash
